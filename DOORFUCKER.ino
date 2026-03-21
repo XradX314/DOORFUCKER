@@ -261,7 +261,9 @@ switch(state){
       lcd.setCursor(0, 0);
       lcd.print("BORRANDO: ");
       for (int i = 0 ; i < EEPROM.length() ; i++) {
-        EEPROM.write(i, 0);
+        EEPROM.update(i, 0);
+      }
+      for (int i = 0 ; i < 10 ; i++) {
         key[i].bitdata=0;
         key[i].bl=0;
         key[i].pl=0;
