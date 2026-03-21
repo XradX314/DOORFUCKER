@@ -28,7 +28,6 @@ int state=0;    ////
 short choice=0;
 int mem_pos=0;
 int mem_read=0;
-int usage=0;
 short mem_state=0;
 int option=HIGH;
 int select=HIGH;
@@ -121,7 +120,6 @@ void loop() {
 
     }
       if(select==LOW){
-        usage=0;
 
       lcd.clear();
       if(state==2){
