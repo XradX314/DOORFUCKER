@@ -322,13 +322,26 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 
 
 void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+  int msgLen = message.length();
+  int totalLen = totalColumns + msgLen + 1;
+  String fullMessage;
+  fullMessage.reserve(totalLen);
+
+  for (int i = 0; i < totalColumns; i++) {
+    fullMessage += ' ';
+  }
+  fullMessage += message;
+  fullMessage += ' ';
+
+  for (int position = 0; position < fullMessage.length(); position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    int len = fullMessage.length() - position;
+    if (len > totalColumns) len = totalColumns;
+
+    for (int i = 0; i < len; i++) {
+      lcd.write(fullMessage[position + i]);
+    }
+
     delay(delayTime);
   }
 }
