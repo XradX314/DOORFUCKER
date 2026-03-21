@@ -21,7 +21,6 @@ int totalColumns = 16;
 int totalRows = 2;
 
 unsigned long tiempoInicio = 0;
-unsigned long tiempoEspera = 500; // Tiempo en milisegundos para cada fase del semáforo
 unsigned long tiempoAnterior = 0;
 unsigned long tiempoActual = 0;
 int state=0;    ////
