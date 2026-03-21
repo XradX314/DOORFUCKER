@@ -13,7 +13,7 @@ unsigned int bl; //2 bytes//
 unsigned long val;//4 bytes//
 int prot;//2 bytes//
 int pl;//2 bytes//
-}_key;//14 bytes=112 bits//
+} __attribute__((packed)) _key;//14 bytes=112 bits//
 
 
 
@@ -44,11 +44,7 @@ pinMode(OKpin, INPUT_PULLUP);
 int k=0;
 
 for(int i=0;i<10;i++){
-  EEPROM.get(0+(i*14), key[i].bitdata);
-  EEPROM.get(4+(i*14), key[i].bl);
-  EEPROM.get(6+(i*14), key[i].val);
-  EEPROM.get(10+(i*14), key[i].prot);
-  EEPROM.get(12+(i*14), key[i].pl);
+  EEPROM.get(i*14, key[i]);
   if(key[i].bl!=0){
     mem_pos++;
   }
@@ -196,11 +192,7 @@ switch(state){
           key[mem_pos].val=mySwitch.getReceivedValue();
           key[mem_pos].prot=mySwitch.getReceivedProtocol();
           key[mem_pos].pl=mySwitch.getReceivedDelay();
-          EEPROM.put(0+(mem_pos*14), key[mem_pos].bitdata);
-          EEPROM.put(4+(mem_pos*14), key[mem_pos].bl);
-          EEPROM.put(6+(mem_pos*14), key[mem_pos].val);
-          EEPROM.put(10+(mem_pos*14), key[mem_pos].prot);
-          EEPROM.put(12+(mem_pos*14), key[mem_pos].pl);
+          EEPROM.put(mem_pos*14, key[mem_pos]);
           lcd.setCursor(0, 0);
           lcd.print("RECIEVED ");
           lcd.print(key[mem_pos].bl);
