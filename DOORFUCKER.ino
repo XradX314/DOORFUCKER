@@ -18,7 +18,6 @@ int pl;//2 bytes//
 
 
 int totalColumns = 16;
-int totalRows = 2;
 
 unsigned long tiempoInicio = 0;
 unsigned long tiempoEspera = 500; // Tiempo en milisegundos para cada fase del semáforo
