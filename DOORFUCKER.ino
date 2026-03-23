@@ -31,9 +31,12 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectPin=HIGH; // ⚡ Bolt: Renamed from 'select' to avoid conflict with POSIX select()
 int vis;
 _key key[10];//140 Bytes//
+
+static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength);
+void scrollMessage(int row, String message, int delayTime, int totalColumns);
 
 void setup() {
 
@@ -72,7 +75,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectPin=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +123,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectPin==LOW){
         usage=0;
 
       lcd.clear();
@@ -322,13 +325,33 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 
 
 void scrollMessage(int row, String message, int delayTime, int totalColumns) {
+  // ⚡ Bolt: Pre-allocate buffer to prevent memory fragmentation and reallocation overhead
+  String paddedMessage;
+  int msgLen = message.length();
+  paddedMessage.reserve(totalColumns + msgLen + 2);
+
   for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
+    paddedMessage += ' ';
   } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+  paddedMessage += message;
+  paddedMessage += ' ';
+
+  int padLen = paddedMessage.length();
+  for (int position = 0; position < padLen; position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+
+    // ⚡ Bolt: Use a stack-allocated buffer instead of heap-allocating String::substring()
+    char displayBuf[32];
+    int len = padLen - position;
+    if (len > totalColumns) len = totalColumns;
+    if (len > 31) len = 31;
+
+    for (int i = 0; i < len; i++) {
+      displayBuf[i] = paddedMessage.charAt(position + i);
+    }
+    displayBuf[len] = '\0';
+
+    lcd.print(displayBuf);
     delay(delayTime);
   }
 }
