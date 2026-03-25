@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectPin=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectPin=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectPin==LOW){
         usage=0;
 
       lcd.clear();
@@ -322,13 +322,33 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 
 
 void scrollMessage(int row, String message, int delayTime, int totalColumns) {
+  // Pre-allocate memory to avoid fragmentation
+  String paddedMsg;
+  paddedMsg.reserve(message.length() + totalColumns + 2);
+
   for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
+    paddedMsg += ' ';
   } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+  paddedMsg += message;
+  paddedMsg += ' ';
+
+  // Use a fixed buffer to avoid heap allocations inside the loop
+  char buffer[totalColumns + 1];
+
+  for (int position = 0; position < paddedMsg.length(); position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+
+    int charsToCopy = paddedMsg.length() - position;
+    if (charsToCopy > totalColumns) {
+      charsToCopy = totalColumns;
+    }
+
+    for (int i = 0; i < charsToCopy; i++) {
+      buffer[i] = paddedMsg[position + i];
+    }
+    buffer[charsToCopy] = '\0';
+
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
