@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -44,11 +44,8 @@ pinMode(OKpin, INPUT_PULLUP);
 int k=0;
 
 for(int i=0;i<10;i++){
-  EEPROM.get(0+(i*14), key[i].bitdata);
-  EEPROM.get(4+(i*14), key[i].bl);
-  EEPROM.get(6+(i*14), key[i].val);
-  EEPROM.get(10+(i*14), key[i].prot);
-  EEPROM.get(12+(i*14), key[i].pl);
+  // ⚡ Bolt: Read whole struct to minimize EEPROM overhead
+  EEPROM.get(i*sizeof(_key), key[i]);
   if(key[i].bl!=0){
     mem_pos++;
   }
@@ -72,7 +69,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +117,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -196,11 +193,8 @@ switch(state){
           key[mem_pos].val=mySwitch.getReceivedValue();
           key[mem_pos].prot=mySwitch.getReceivedProtocol();
           key[mem_pos].pl=mySwitch.getReceivedDelay();
-          EEPROM.put(0+(mem_pos*14), key[mem_pos].bitdata);
-          EEPROM.put(4+(mem_pos*14), key[mem_pos].bl);
-          EEPROM.put(6+(mem_pos*14), key[mem_pos].val);
-          EEPROM.put(10+(mem_pos*14), key[mem_pos].prot);
-          EEPROM.put(12+(mem_pos*14), key[mem_pos].pl);
+          // ⚡ Bolt: Write whole struct to minimize EEPROM overhead
+          EEPROM.put(mem_pos*sizeof(_key), key[mem_pos]);
           lcd.setCursor(0, 0);
           lcd.print("RECIEVED ");
           lcd.print(key[mem_pos].bl);
@@ -262,11 +256,14 @@ switch(state){
       lcd.print("BORRANDO: ");
       for (int i = 0 ; i < EEPROM.length() ; i++) {
         EEPROM.write(i, 0);
-        key[i].bitdata=0;
-        key[i].bl=0;
-        key[i].pl=0;
-        key[i].prot=0;
-        key[i].val=0;
+        // ⚡ Bolt: Bounds check to prevent memory corruption when iterating over EEPROM.length()
+        if (i < 10) {
+          key[i].bitdata=0;
+          key[i].bl=0;
+          key[i].pl=0;
+          key[i].prot=0;
+          key[i].val=0;
+        }
       }
       mem_pos=0;
       
