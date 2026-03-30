@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -44,11 +44,10 @@ pinMode(OKpin, INPUT_PULLUP);
 int k=0;
 
 for(int i=0;i<10;i++){
-  EEPROM.get(0+(i*14), key[i].bitdata);
-  EEPROM.get(4+(i*14), key[i].bl);
-  EEPROM.get(6+(i*14), key[i].val);
-  EEPROM.get(10+(i*14), key[i].prot);
-  EEPROM.get(12+(i*14), key[i].pl);
+  // ⚡ Bolt Optimization: Consolidate multiple EEPROM.get() calls into a single call
+  // for the entire struct to minimize I/O overhead and improve performance.
+  // Note: 14 byte stride maintained to preserve compatibility with existing layout
+  EEPROM.get(i*14, key[i]);
   if(key[i].bl!=0){
     mem_pos++;
   }
@@ -72,7 +71,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +119,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -196,11 +195,10 @@ switch(state){
           key[mem_pos].val=mySwitch.getReceivedValue();
           key[mem_pos].prot=mySwitch.getReceivedProtocol();
           key[mem_pos].pl=mySwitch.getReceivedDelay();
-          EEPROM.put(0+(mem_pos*14), key[mem_pos].bitdata);
-          EEPROM.put(4+(mem_pos*14), key[mem_pos].bl);
-          EEPROM.put(6+(mem_pos*14), key[mem_pos].val);
-          EEPROM.put(10+(mem_pos*14), key[mem_pos].prot);
-          EEPROM.put(12+(mem_pos*14), key[mem_pos].pl);
+          // ⚡ Bolt Optimization: Consolidate multiple EEPROM.put() calls into a single call
+          // for the entire struct to minimize I/O overhead and improve performance.
+          // Note: 14 byte stride maintained to preserve compatibility with existing layout
+          EEPROM.put(mem_pos*14, key[mem_pos]);
           lcd.setCursor(0, 0);
           lcd.print("RECIEVED ");
           lcd.print(key[mem_pos].bl);
