@@ -1,0 +1,4 @@
+
+## 2024-03-31 - EEPROM Struct Optimization Rejection
+**Learning:** Consolidating sequential `EEPROM.get()` calls into a whole-struct `EEPROM.get(idx, myStruct)` call is dangerous for legacy data. If the struct is not explicitly `__attribute__((packed))`, platform-specific padding (e.g., aligning a 4-byte `unsigned long` after a 2-byte `unsigned int`) changes the overall memory size and layout, misaligning variables from their previously hardcoded byte offsets and permanently corrupting loaded data.
+**Action:** Never perform whole-struct memory serialization optimizations on loosely packed structs containing varying data types unless the struct definition itself is being simultaneously overhauled with packing (which requires a complete data wipe). Revert to byte-by-byte assignments if offsets are explicitly defined.
