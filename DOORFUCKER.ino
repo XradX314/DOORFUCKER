@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -321,14 +321,28 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  // ⚡ Bolt: Pre-allocate padded message to avoid heap fragmentation during string concatenation
+  // and pass String by const reference rather than value to prevent unnecessary copying.
+  String paddedMessage;
+  paddedMessage.reserve(message.length() + totalColumns + 1);
   for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
+    paddedMessage += " ";
   } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+  paddedMessage += message;
+  paddedMessage += " ";
+
+  // ⚡ Bolt: Replace expensive .substring() memory allocation in a loop with direct indexing.
+  int maxPos = paddedMessage.length();
+  for (int position = 0; position < maxPos; position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    for (int c = 0; c < totalColumns; c++) {
+      if (position + c < maxPos) {
+        lcd.print(paddedMessage[position + c]);
+      } else {
+        lcd.print(' ');
+      }
+    }
     delay(delayTime);
   }
 }
