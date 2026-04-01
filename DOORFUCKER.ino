@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -321,14 +321,31 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
+void scrollMessage(int row, const String& inputMessage, int delayTime, int totalColumns) {
+  String message;
+  // Pre-allocate memory to avoid fragmentation during string concatenation
+  message.reserve(inputMessage.length() + (totalColumns * 2) + 1);
+
   for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
+    message += " ";
   } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+  message += inputMessage;
+  message += " ";
+  for (int i=0; i < totalColumns; i++) {
+    message += " ";
+  }
+
+  // Allocate a stack buffer for the visible portion of the message
+  char buffer[totalColumns + 1];
+  buffer[totalColumns] = '\0'; // Null-terminate the string
+
+  for (int position = 0; position <= message.length() - totalColumns; position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    // Copy the relevant substring directly into the stack buffer
+    for (int i = 0; i < totalColumns; i++) {
+      buffer[i] = message[position + i];
+    }
+    lcd.print(buffer);
     delay(delayTime);
   }
 }

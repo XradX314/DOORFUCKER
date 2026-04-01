@@ -1,0 +1,3 @@
+## 2024-04-01 - Arduino LCD Scrolling Optimizations
+**Learning:** Replacing dynamic `String::substring()` calls with stack-allocated character arrays during LCD scrolling avoids critical heap fragmentation. However, if the logic relies on `message.length()` bounds to pad the scrolling animation automatically, a fixed buffer approach requires manual right-padding with `totalColumns` spaces. Otherwise, the scrolling animation truncates prematurely instead of sliding cleanly off the display.
+**Action:** When migrating from dynamic substring slicing to static memory buffers for UI animations, always explicitly analyze edge-case padding requirements to prevent functional regressions where the text fails to scroll completely off-screen.
