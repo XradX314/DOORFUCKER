@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -321,14 +321,33 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt: Memory & CPU Optimization
+// 💡 What: Passes String by const ref, pre-allocates with reserve(), and replaces heap-allocating .substring() with a stack-allocated buffer.
+// 🎯 Why: Repeatedly concatenating Strings and calling .substring() in a loop causes heap fragmentation and CPU overhead.
+// 📊 Impact: O(1) heap allocations for this function vs O(N) previously, leading to significantly reduced memory fragmentation.
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  String paddedMessage;
+  paddedMessage.reserve(totalColumns * 2 + message.length());
+  for (int i = 0; i < totalColumns; i++) {
+    paddedMessage += ' ';
+  }
+  for (unsigned int i = 0; i < message.length(); i++) {
+    paddedMessage += message[i];
+  }
+  for (int i = 0; i < totalColumns; i++) {
+    paddedMessage += ' ';
+  }
+
+  char buffer[32]; // Max totalColumns is typically 16 or 20
+  int safeColumns = totalColumns < 31 ? totalColumns : 31;
+  buffer[safeColumns] = '\0';
+
+  for (unsigned int position = 0; position <= paddedMessage.length() - safeColumns; position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    for (int i = 0; i < safeColumns; i++) {
+      buffer[i] = paddedMessage[position + i];
+    }
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
