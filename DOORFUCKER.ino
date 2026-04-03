@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -321,14 +321,30 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
+// ⚡ Bolt: Optimizing scrollMessage to avoid heap allocations in loop
+void scrollMessage(int row, const String& inputMessage, int delayTime, int totalColumns) {
+  // Pre-allocate to avoid memory fragmentation
+  String message;
+  message.reserve(totalColumns + inputMessage.length() + totalColumns);
+  for (int i = 0; i < totalColumns; i++) {
+    message += " ";
   } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+  message += inputMessage;
+  for (int i = 0; i < totalColumns; i++) {
+    message += " ";
+  }
+
+  // Stack-allocated buffer prevents expensive .substring() memory allocations on every tick
+  char buffer[totalColumns + 1];
+  buffer[totalColumns] = '\0';
+
+  int maxPosition = message.length() - totalColumns;
+  for (int position = 0; position <= maxPosition; position++) {
+    for (int j = 0; j < totalColumns; j++) {
+      buffer[j] = message[position + j];
+    }
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
