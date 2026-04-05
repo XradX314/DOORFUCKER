@@ -31,7 +31,8 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
+static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength);
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +73,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +121,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -321,14 +322,29 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
+void scrollMessage(int row, const String& inputMessage, int delayTime, int totalColumns) {
+  String message;
+  // Reserve memory to prevent heap fragmentation
+  message.reserve(inputMessage.length() + totalColumns * 2);
+
   for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
+    message += " ";
   } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+  message += inputMessage;
+  for (int i=0; i < totalColumns; i++) {
+    message += " ";
+  }
+
+  int limit = message.length() - totalColumns;
+  for (int position = 0; position <= limit; position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    // Replace .substring() memory allocation with stack-allocated buffer
+    char viewBuffer[33];
+    for (int i=0; i < totalColumns && i < 32; i++) {
+      viewBuffer[i] = message.charAt(position + i);
+    }
+    viewBuffer[totalColumns < 32 ? totalColumns : 32] = '\0';
+    lcd.print(viewBuffer);
     delay(delayTime);
   }
 }
