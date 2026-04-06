@@ -1,0 +1,3 @@
+## 2024-05-24 - LCD Scrolling String Reallocation Bottleneck
+**Learning:** In Arduino environments, performing `message = " " + message;` and `message.substring()` inside a scrolling loop causes severe heap fragmentation and allocations every frame, potentially crashing the microcontroller. Additionally, custom loop bounds when converting to array indexing must include `<=` to ensure the final space frame is fully drawn off the LCD.
+**Action:** Use `String::reserve` for pre-allocating padded messages and a stack-allocated `char` array (VLA is fine in GCC Arduino) to avoid per-frame allocations during scrolling. Ensure loop boundaries use `<=` to exactly match `substring()`'s visual clear behavior.
