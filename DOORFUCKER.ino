@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -321,14 +321,30 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  // Pre-allocate to prevent repeated memory fragmentation
+  String paddedMessage;
+  paddedMessage.reserve(message.length() + (totalColumns * 2));
+
+  for (int i = 0; i < totalColumns; i++) {
+    paddedMessage += ' ';
+  }
+  paddedMessage += message;
+  for (int i = 0; i < totalColumns; i++) {
+    paddedMessage += ' ';
+  }
+
+  // Use stack buffer instead of String::substring() inside loop
+  // to avoid heap allocation per frame
+  char displayBuffer[totalColumns + 1];
+  displayBuffer[totalColumns] = '\0';
+
+  for (unsigned int position = 0; position <= message.length() + totalColumns; position++) {
+    for (int i = 0; i < totalColumns; i++) {
+      displayBuffer[i] = paddedMessage[position + i];
+    }
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(displayBuffer);
     delay(delayTime);
   }
 }
