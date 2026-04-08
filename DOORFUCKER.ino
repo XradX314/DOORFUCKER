@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -299,7 +299,7 @@ switch(state){
 }
 
 
-static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
+char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
   static char bin[64]; 
   unsigned int i=0;
 
@@ -321,14 +321,30 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization:
+// Reduced heap fragmentation and allocations by passing 'message' by const ref,
+// pre-allocating the padded string using reserve(), and using a stack buffer instead
+// of String::substring() in the print loop.
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  String padded;
+  padded.reserve(totalColumns + message.length() + totalColumns);
+  for (int i = 0; i < totalColumns; i++) {
+    padded += ' ';
+  }
+  padded += message;
+  for (int i = 0; i < totalColumns; i++) {
+    padded += ' ';
+  }
+
+  char buffer[totalColumns + 1];
+  buffer[totalColumns] = '\0';
+
+  for (unsigned int position = 0; position <= padded.length() - totalColumns; position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    for (int i = 0; i < totalColumns; i++) {
+      buffer[i] = padded[position + i];
+    }
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
