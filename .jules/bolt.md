@@ -1,0 +1,3 @@
+## 2025-04-09 - Arduino String Operations Cause Memory Fragmentation
+**Learning:** `String::substring()` and repeated string concatenation (e.g. `message = " " + message`) within loops, such as in LCD scrolling logic, cause severe heap fragmentation and unnecessary memory allocations in Arduino C++ environments. This architecture relies on limited dynamic memory.
+**Action:** Replace `String::substring()` and concatenation within loops with direct character array manipulation (e.g., using a stack-allocated buffer like `char window[17]`). Additionally, pass `String` parameters by constant reference (`const String&`) rather than by value.
