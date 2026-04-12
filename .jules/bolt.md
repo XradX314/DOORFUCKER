@@ -1,0 +1,3 @@
+## 2024-04-12 - Arduino Memory Fragmentation via String Concatenation and Substring in Loops
+**Learning:** In Arduino development, using `String` operators like `message = " " + message` and `message.substring(...)` inside an execution loop causes severe heap fragmentation and O(N) memory allocations per frame because it destroys and re-allocates strings continuously.
+**Action:** Replace `String` concatenation and substrings in display-scrolling loops with a single stack-allocated `char` array (Variable Length Array, e.g., `char buffer[totalColumns + 1]`) and use simple bounds-checked array indexing to slice the view window into the buffer, resulting in zero dynamic allocations.
