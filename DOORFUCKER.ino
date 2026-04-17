@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -321,14 +321,34 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Eliminated heap allocations by replacing String::substring()
+// with a stack-allocated buffer (VLA) and passing message by const reference.
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  char buffer[totalColumns + 1];
+
+  int msgLen = message.length();
+  int totalLen = msgLen + totalColumns + 1;
+
+  for (int position = 0; position < totalLen; position++) {
+    int charIdx = position - totalColumns;
+    int len = 0;
+
+    for (int i = 0; i < totalColumns; i++) {
+      int msgPos = charIdx + i;
+      if (msgPos < 0) {
+        buffer[len++] = ' ';
+      } else if (msgPos < msgLen) {
+        buffer[len++] = message[msgPos];
+      } else if (msgPos == msgLen) {
+        buffer[len++] = ' ';
+      } else {
+        break;
+      }
+    }
+    buffer[len] = '\0';
+
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
