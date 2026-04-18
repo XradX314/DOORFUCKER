@@ -1,0 +1,3 @@
+## 2024-04-18 - Avoid String heap allocations in loops
+**Learning:** In Arduino environments, performing `String` concatenation and `.substring()` inside loops (like LCD scrolling) causes rapid heap allocations and memory fragmentation, which is dangerous for constrained devices. Furthermore, simulating `.substring()` bounds behavior is necessary when rewriting to static buffers to avoid trailing artifacts.
+**Action:** Replace `String` manipulation inside loops with Variable Length Array (VLA) buffers, pass `String` arguments by `const String&`, and explicitly match `substring` length behavior.
