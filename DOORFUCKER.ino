@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -321,14 +321,34 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+void scrollMessage(int row, const char* message, int delayTime, int totalColumns) {
+  // Use strlen to determine length instead of String.length()
+  int msgLen = 0;
+  while(message[msgLen] != '\0') {
+    msgLen++;
+  }
+  int totalLen = totalColumns + msgLen + 1;
+  char buffer[totalColumns + 1];
+
+  for (int position = 0; position < totalLen; position++) {
+    int idx = 0;
+    for (int i = 0; i < totalColumns; i++) {
+      int charPos = position + i - totalColumns;
+      if (charPos >= 0 && charPos < msgLen) {
+        buffer[idx++] = message[charPos];
+      } else {
+        buffer[idx++] = ' ';
+      }
+    }
+
+    if (position + totalColumns > totalLen) {
+        buffer[totalLen - position] = '\0';
+    } else {
+        buffer[totalColumns] = '\0';
+    }
+
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
