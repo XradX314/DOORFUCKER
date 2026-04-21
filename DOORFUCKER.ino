@@ -31,7 +31,7 @@ int mem_read=0;
 int usage=0;
 short mem_state=0;
 int option=HIGH;
-int select=HIGH;
+int selectState=HIGH;
 int vis;
 _key key[10];//140 Bytes//
 
@@ -72,7 +72,7 @@ void loop() {
   tiempoActual = millis();
   tiempoAnterior = tiempoActual - tiempoInicio;
   option=digitalRead(OPTpin);
-  select=digitalRead(OKpin);
+  selectState=digitalRead(OKpin);
   if (tiempoAnterior > (150)) {
     tiempoInicio = tiempoActual;
     if(option==LOW){
@@ -120,7 +120,7 @@ void loop() {
       }
 
     }
-      if(select==LOW){
+      if(selectState==LOW){
         usage=0;
 
       lcd.clear();
@@ -321,14 +321,40 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+void scrollMessage(int row, const char* message, int delayTime, int totalColumns) {
+  // ⚡ Bolt Optimization:
+  // Replaced dynamic String allocation (e.g. string concatenation and .substring())
+  // with a stack-allocated buffer (VLA) and sliding window indexing.
+  // This eliminates heap fragmentation and drastically improves performance
+  // on memory-constrained AVR environments by removing all heap allocations in the loop.
+  int msgLen = 0;
+  while (message[msgLen] != '\0') {
+    msgLen++;
+  }
+
+  int paddedLen = totalColumns + msgLen + 1;
+  char buffer[totalColumns + 1];
+
+  for (int position = 0; position < paddedLen; position++) {
+    int printLen = totalColumns;
+    if (position + totalColumns > paddedLen) {
+      printLen = paddedLen - position;
+    }
+
+    for (int i = 0; i < printLen; i++) {
+      int charIndex = position + i;
+      if (charIndex < totalColumns) {
+        buffer[i] = ' ';
+      } else if (charIndex < totalColumns + msgLen) {
+        buffer[i] = message[charIndex - totalColumns];
+      } else {
+        buffer[i] = ' ';
+      }
+    }
+    buffer[printLen] = '\0';
+
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
