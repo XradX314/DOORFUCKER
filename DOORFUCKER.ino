@@ -321,14 +321,37 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Eliminated String memory allocations inside the loop.
+// Instead of mutating the string and repeatedly calling .substring() (which causes
+// heap fragmentation and constant reallocation overhead on Arduino), this uses
+// a stack-allocated Variable Length Array (VLA) buffer to simulate the scrolling window.
+// Passed String by const reference to avoid initial string copy overhead.
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  int msgLen = message.length();
+  int totalLen = totalColumns + msgLen + 1;
+
+  for (int position = 0; position < totalLen; position++) {
+    char buffer[totalColumns + 1];
+
+    for (int i = 0; i < totalColumns; i++) {
+      int charIdx = position - totalColumns + i;
+      if (charIdx < 0) {
+        buffer[i] = ' ';
+      } else if (charIdx < msgLen) {
+        buffer[i] = message[charIdx];
+      } else {
+        buffer[i] = ' ';
+      }
+    }
+
+    int charsToPrint = totalColumns;
+    if (position + totalColumns > totalLen) {
+      charsToPrint = totalLen - position;
+    }
+    buffer[charsToPrint] = '\0';
+
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
