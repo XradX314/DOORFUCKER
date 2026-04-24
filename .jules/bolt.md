@@ -1,0 +1,3 @@
+## $(date +%Y-%m-%d) - Safe String APIs in Embedded Environments
+**Learning:** Replacing pass-by-value `String` parameters with `const String&` avoids breaking existing call sites that expect Arduino's `String` API while avoiding copy overhead. Additionally, using standard fixed-size stack buffers (e.g., `char[41]`) paired with explicit bound checks is much safer than Variable-Length Arrays (VLAs) in memory-constrained environments, ensuring zero heap fragmentation without risking stack overflow.
+**Action:** Always maintain the exact API contract (e.g., accepting `const String&` rather than `const char*` directly) when refactoring Arduino string manipulations to prevent compilation errors at call sites. Favor bounded, fixed-size stack arrays over VLAs.
