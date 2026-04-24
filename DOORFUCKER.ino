@@ -321,14 +321,37 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Replace String concatenation and substring() with stack-allocated buffer and indexing to eliminate heap fragmentation and reallocation overhead.
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  const char* msg = message.c_str();
+  int msgLen = message.length();
+
+  int totalLen = totalColumns + msgLen + 1;
+  char buffer[41]; // Supports up to 40 columns (e.g. 40x4 LCDs)
+
+  if (totalColumns > 40) {
+    totalColumns = 40;
+  }
+
+  for (int position = 0; position < totalLen; position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+
+    int charsToPrint = totalColumns;
+    if (position + totalColumns > totalLen) {
+      charsToPrint = totalLen - position;
+    }
+
+    for (int i = 0; i < charsToPrint; i++) {
+      int charIdx = position + i - totalColumns;
+      if (charIdx < 0 || charIdx >= msgLen) {
+        buffer[i] = ' ';
+      } else {
+        buffer[i] = msg[charIdx];
+      }
+    }
+    buffer[charsToPrint] = '\0';
+
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
