@@ -321,14 +321,35 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Eliminated String allocation and heap fragmentation in scrollMessage
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  int msgLen = message.length();
+  int paddedLen = totalColumns + msgLen + 1;
+  char buffer[41];
+
+  int maxCols = totalColumns > 40 ? 40 : totalColumns;
+
+  for (int position = 0; position < paddedLen; position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+
+    int charsToPrint = maxCols;
+    if (position + maxCols > paddedLen) {
+      charsToPrint = paddedLen - position;
+    }
+
+    for (int i = 0; i < charsToPrint; i++) {
+      int charIdx = position + i;
+      if (charIdx < totalColumns) {
+        buffer[i] = ' ';
+      } else if (charIdx < totalColumns + msgLen) {
+        buffer[i] = message[charIdx - totalColumns];
+      } else {
+        buffer[i] = ' ';
+      }
+    }
+    buffer[charsToPrint] = '\0';
+
+    lcd.print(buffer);
     delay(delayTime);
   }
 }

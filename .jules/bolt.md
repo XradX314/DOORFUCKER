@@ -1,0 +1,3 @@
+## 2024-05-24 - Zero-allocation String manipulation in Arduino
+**Learning:** Arduino `String::substring()` calls inside loops are a major cause of heap fragmentation on memory-constrained microcontrollers. While replacing them, you must be careful to recreate exact padding and boundary behaviors (like trailing spaces when exceeding bounds).
+**Action:** Replace dynamic `String` allocations inside loops with stack-allocated bounded character arrays (e.g. `char buffer[N]`) and pass input Strings by constant reference (`const String&`) rather than value to eliminate copying overhead. Ensure explicit bounds checking against array sizes.
