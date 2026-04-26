@@ -1,0 +1,3 @@
+## 2024-05-24 - Avoiding memory fragmentation in Arduino String routines
+**Learning:** In constrained embedded environments like Arduino, manipulating `String` objects (e.g., concatenation inside loops or using `.substring()`) leads to severe heap fragmentation and potential out-of-memory crashes due to continuous reallocations.
+**Action:** Replace `String` concatenation and substrings with fixed-size stack `char` buffers (`char buffer[41]`) and manual arithmetic indexing. Pass the original string as a `const String&` reference to avoid copies. Ensure manual buffers contain explicit bounds checks against buffer capacity (e.g., `if (printLen > 40) printLen = 40;`) to prevent stack overflow.
