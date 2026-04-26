@@ -321,14 +321,37 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Replace heap-allocating String operations with fixed-size stack buffer
+// and manual character array indexing to eliminate memory fragmentation and reallocation overhead.
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  int msgLen = message.length();
+  int totalLen = totalColumns + msgLen + 1;
+
+  for (int position = 0; position < totalLen; position++) {
+    char buffer[41];
+    int bufIdx = 0;
+
+    int end = position + totalColumns;
+    if (end > totalLen) end = totalLen;
+    int printLen = end - position;
+
+    // Safety check to prevent buffer overflow if totalColumns is unexpectedly large.
+    if (printLen > 40) printLen = 40;
+
+    for (int i = 0; i < printLen; i++) {
+      int charPos = position + i - totalColumns;
+      if (charPos < 0) {
+        buffer[bufIdx++] = ' ';
+      } else if (charPos < msgLen) {
+        buffer[bufIdx++] = message[charPos];
+      } else {
+        buffer[bufIdx++] = ' ';
+      }
+    }
+    buffer[bufIdx] = '\0';
+
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
