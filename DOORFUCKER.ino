@@ -321,14 +321,37 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Eliminated dynamic `String` allocations and `substring` calls in loop.
+// Used a static stack buffer for slicing, preventing severe heap fragmentation.
+// Passed input as const String& to prevent an initial by-value copy while keeping API compatible.
+void scrollMessage(int row, const String& msg, int delayTime, int totalColumns) {
+  const char* message = msg.c_str();
+  int msgLen = msg.length();
+  int totalLen = totalColumns + msgLen + 1; // totalColumns spaces + msg + 1 space
+
+  // Cap totalColumns to avoid buffer overflow
+  int cols = totalColumns > 40 ? 40 : totalColumns;
+
+  for (int position = 0; position < totalLen; position++) {
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    char buffer[41]; // cols is capped at 40
+    int bufferPos = 0;
+
+    for (int i = 0; i < cols; i++) {
+      int charIndex = position + i - totalColumns; // use original totalColumns for offset logic
+      if (charIndex >= msgLen + 1) {
+        break;
+      } else if (charIndex >= msgLen) {
+        buffer[bufferPos++] = ' ';
+      } else if (charIndex >= 0) {
+        buffer[bufferPos++] = message[charIndex];
+      } else {
+        buffer[bufferPos++] = ' ';
+      }
+    }
+    buffer[bufferPos] = '\0';
+
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
