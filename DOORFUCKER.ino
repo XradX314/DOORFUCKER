@@ -321,14 +321,33 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Eliminated heap allocations by replacing String substring and concatenation inside loop with a stack buffer. Passed as const char* since call site provides a char* anyway.
+void scrollMessage(int row, const char* message, int delayTime, int totalColumns) {
+  int msgLen = 0;
+  while (message[msgLen] != '\0') msgLen++;
+  int totalLen = totalColumns + msgLen + 1;
+
+  for (int position = 0; position < totalLen; position++) {
+    char buffer[41];
+    int cols = totalColumns > 40 ? 40 : totalColumns;
+    int charsToPrint = cols;
+    if (position + cols > totalLen) {
+      charsToPrint = totalLen - position;
+    }
+
+    for (int i = 0; i < charsToPrint; i++) {
+      int charPos = position + i;
+      if (charPos < totalColumns) {
+        buffer[i] = ' ';
+      } else if (charPos < totalColumns + msgLen) {
+        buffer[i] = message[charPos - totalColumns];
+      } else {
+        buffer[i] = ' ';
+      }
+    }
+    buffer[charsToPrint] = '\0';
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
