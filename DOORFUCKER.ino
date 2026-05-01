@@ -321,14 +321,32 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Eliminated heap allocations by replacing Arduino String operations
+// (.substring, string concatenation) with a fixed-size stack buffer and direct character access.
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  int msgLen = message.length();
+  int totalLen = totalColumns + msgLen + 1;
+  char window[41];
+  if (totalColumns > 40) totalColumns = 40;
+  if (totalColumns < 0) totalColumns = 0;
+  window[totalColumns] = '\0';
+
+  for (int pos = 0; pos < totalLen; pos++) {
+    for (int i = 0; i < totalColumns; i++) {
+      int charIndex = pos + i - totalColumns;
+      if (charIndex < 0) {
+        window[i] = ' ';
+      } else if (charIndex < msgLen) {
+        window[i] = message[charIndex];
+      } else if (charIndex == msgLen) {
+        window[i] = ' ';
+      } else {
+        window[i] = '\0';
+        break;
+      }
+    }
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(window);
     delay(delayTime);
   }
 }
