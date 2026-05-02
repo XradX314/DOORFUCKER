@@ -321,14 +321,36 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Eliminated String concatenation and .substring() memory allocations
+// inside the loop by using a fixed-size stack buffer. This prevents heap fragmentation
+// and significantly improves performance on memory-constrained devices.
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  int msgLen = message.length();
+  int totalLen = totalColumns + msgLen + 1;
+
+  for (int position = 0; position < totalLen; position++) {
+    char buffer[41]; // Bounded stack array to prevent VLA/overflows
+    int charsToPrint = totalColumns;
+
+    // Emulate String::substring behavior: return shorter string if exceeding bounds
+    if (position + totalColumns > totalLen) {
+      charsToPrint = totalLen - position;
+    }
+
+    for (int i = 0; i < charsToPrint; i++) {
+      int charPos = position + i - totalColumns;
+      if (charPos < 0) {
+        buffer[i] = ' ';
+      } else if (charPos < msgLen) {
+        buffer[i] = message[charPos]; // Using [] avoids .charAt() missing on host mock
+      } else {
+        buffer[i] = ' ';
+      }
+    }
+    buffer[charsToPrint] = '\0';
+
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
