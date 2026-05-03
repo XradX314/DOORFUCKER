@@ -1,0 +1,3 @@
+## 2024-05-03 - [Eliminate String allocations in scrollMessage]
+**Learning:** Arduino `String` allocations inside rapid loops (like LCD scrolling) cause severe heap fragmentation and overhead on memory-constrained microcontrollers. Replacing them with bounded stack arrays (`char buffer[41]`) and direct indexing provides a massive performance/stability win while perfectly mimicking the legacy `String::substring()` clamping behavior.
+**Action:** When refactoring `String` manipulations in embedded C++, always verify if the target behavior depends on boundary clamping, and ensure stack buffers have explicit size bounds (e.g., `totalColumns > 40`). Use `const String&` to prevent copy-on-call.
