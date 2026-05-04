@@ -321,14 +321,36 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  // ⚡ Bolt Optimization: Replace O(N^2) String concatenation and substring heap allocations
+  // with a fixed-size stack buffer to prevent heap fragmentation.
+  char buffer[41];
+  int msgLen = message.length();
+
+  // Total iterations = totalColumns (spaces) + message length + 1 (trailing space)
+  int totalSteps = totalColumns + msgLen + 1;
+
+  for (int position = 0; position < totalSteps; position++) {
+    int bufIdx = 0;
+    int charsToCopy = totalColumns;
+
+    // Mimic substring shortening behavior at the end of the string
+    if (position + totalColumns > totalSteps) {
+      charsToCopy = totalSteps - position;
+    }
+
+    for (int i = 0; i < charsToCopy; i++) {
+      int charIndex = position + i - totalColumns;
+      if (charIndex < 0 || charIndex >= msgLen) {
+        if (bufIdx < 40) buffer[bufIdx++] = ' ';
+      } else {
+        if (bufIdx < 40) buffer[bufIdx++] = message[charIndex];
+      }
+    }
+    buffer[bufIdx] = '\0';
+
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }

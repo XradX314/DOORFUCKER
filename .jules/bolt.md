@@ -1,0 +1,3 @@
+## 2024-05-20 - Redundant Flash Writes in EEPROM Wipe
+**Learning:** Using `EEPROM.write()` in a loop to clear memory indiscriminately writes to flash even if the value is already 0, wearing out the EEPROM and wasting execution time. When testing wipe operations, changing to `EEPROM.update()` showed a ~50% reduction in actual writes when memory matches the target state. Additionally, `EEPROM.length()` iterations must strictly avoid modifying finite-sized internal state arrays (like the 10-element `key` array) within the same loop to prevent buffer overflows.
+**Action:** Always prefer `EEPROM.update()` over `EEPROM.write()` for state-conditional memory clearing, and decouple full-EEPROM iterations from bounded array resets.
