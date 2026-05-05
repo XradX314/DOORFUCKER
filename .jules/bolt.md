@@ -1,0 +1,3 @@
+## 2024-05-05 - Avoid dynamic String allocation in loops
+**Learning:** In memory constrained Arduino environments, dynamically allocating Strings inside loops (e.g. for scrolling text on an LCD) causes rapid heap fragmentation and massive performance degradation due to constant reallocations.
+**Action:** Replace `String` concatenation and `.substring()` allocations inside loops with stack-allocated fixed-size `char` buffers (`char buffer[41]`) and direct array indexing. Always use `const String&` instead of `String` for function parameters when passing Arduino strings to prevent expensive copy constructors.
