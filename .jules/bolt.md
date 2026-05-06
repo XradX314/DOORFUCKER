@@ -1,0 +1,3 @@
+## 2024-05-18 - Eliminated String heap allocations in DOORFUCKER.ino loop
+**Learning:** Arduino `String` objects, especially when concatenated or sub-stringed in a loop (e.g., `scrollMessage`), allocate dynamically on the heap. This causes fragmentation on memory-constrained microcontrollers like AVRs, eventually leading to crashes. A fixed stack buffer using simple logic avoids this completely.
+**Action:** Always replace continuous `String` allocations inside tight Arduino loops with bounded `char` stack arrays and index manipulations. Ensure arguments are passed via `const String&` instead of by value.
