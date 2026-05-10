@@ -1,0 +1,3 @@
+## 2024-05-10 - String Concatenation and Substring in Arduino Loops
+**Learning:** The `String` class in Arduino environments dynamically allocates memory on the heap. Using `message = " " + message;` and `message.substring(...)` inside LCD scrolling loops causes massive, rapid heap allocation and deallocation, leading to severe memory fragmentation and eventual crashing or lag on constrained microcontrollers (like the Uno's 2KB SRAM).
+**Action:** Always replace dynamic `String` manipulations in high-frequency loops with statically sized, stack-allocated character arrays (`char buffer[N]`) and direct array index assignments. Pass `String` objects by `const String&` instead of by value to prevent initial copy allocations.
