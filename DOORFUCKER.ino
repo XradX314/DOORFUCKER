@@ -260,13 +260,19 @@ switch(state){
         }else{
       lcd.setCursor(0, 0);
       lcd.print("BORRANDO: ");
-      for (int i = 0 ; i < EEPROM.length() ; i++) {
-        EEPROM.write(i, 0);
+      // ⚡ Bolt Optimization: Reduced EEPROM wiping loop from 1024 iterations to 10 (actual keys capacity).
+      // Used EEPROM.put() which internally uses update() to skip redundant flash writes, improving speed and longevity.
+      for (size_t i = 0 ; i < sizeof(key)/sizeof(key[0]) ; i++) {
         key[i].bitdata=0;
         key[i].bl=0;
         key[i].pl=0;
         key[i].prot=0;
         key[i].val=0;
+        EEPROM.put(0+(i*14), key[i].bitdata);
+        EEPROM.put(4+(i*14), key[i].bl);
+        EEPROM.put(6+(i*14), key[i].val);
+        EEPROM.put(10+(i*14), key[i].prot);
+        EEPROM.put(12+(i*14), key[i].pl);
       }
       mem_pos=0;
       
