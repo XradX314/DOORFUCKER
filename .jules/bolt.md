@@ -1,3 +1,3 @@
-## 2024-05-18 - EEPROM loop buffer overflow
-**Learning:** Using `EEPROM.length()` as a loop bound when clearing an array of structs that is smaller than the total EEPROM size causes an out-of-bounds write (buffer overflow) on the array. Also, using `EEPROM.write` instead of `EEPROM.update` causes unnecessary flash memory wear.
-**Action:** Always bound array-clearing loops by the array size (e.g., `sizeof(arr)/sizeof(arr[0])`), and use `EEPROM.update()` to avoid redundant writes when clearing data.
+## 2024-05-24 - EEPROM Flash Optimization
+**Learning:** `EEPROM.write()` always executes a flash write cycle (~3.3ms), even if the destination byte already holds the target value, slowing down wipe operations and unnecessarily degrading hardware. Additionally, combining the EEPROM wipe loop with RAM array clearing caused severe out-of-bounds memory corruption.
+**Action:** Use `EEPROM.update()` for all bulk wipe operations to skip redundant writes, cutting execution time and wear significantly. Always separate hardware IO loops from fixed-size RAM array clearing loops.

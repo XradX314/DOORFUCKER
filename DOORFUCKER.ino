@@ -260,13 +260,11 @@ switch(state){
         }else{
       lcd.setCursor(0, 0);
       lcd.print("BORRANDO: ");
-      // ⚡ Bolt Optimization: Prevent buffer overflow and reduce EEPROM wear.
-      // Split into two loops: one to safely wipe EEPROM using EEPROM.update() to avoid redundant writes,
-      // and another bounded by the key array size to clear the RAM array without memory corruption.
+      // ⚡ Bolt Optimization: Use EEPROM.update() to skip redundant flash writes, and split loops to prevent memory corruption.
       for (int i = 0 ; i < EEPROM.length() ; i++) {
         EEPROM.update(i, 0);
       }
-      for (unsigned int i = 0 ; i < sizeof(key)/sizeof(key[0]) ; i++) {
+      for (int i = 0 ; i < sizeof(key)/sizeof(key[0]) ; i++) {
         key[i].bitdata=0;
         key[i].bl=0;
         key[i].pl=0;
