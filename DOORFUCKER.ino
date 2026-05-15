@@ -260,8 +260,12 @@ switch(state){
         }else{
       lcd.setCursor(0, 0);
       lcd.print("BORRANDO: ");
+      // ⚡ Bolt Optimization: Use EEPROM.update() to skip redundant flash writes
+      // Saves ~3.3ms per skipped byte. Loop split to prevent buffer overflow.
       for (int i = 0 ; i < EEPROM.length() ; i++) {
-        EEPROM.write(i, 0);
+        EEPROM.update(i, 0);
+      }
+      for (int i = 0 ; i < 10 ; i++) {
         key[i].bitdata=0;
         key[i].bl=0;
         key[i].pl=0;
@@ -321,14 +325,35 @@ static char * dec2binWzerofill(unsigned long Dec, unsigned int bitLength) {
 }
 
 
-void scrollMessage(int row, String message, int delayTime, int totalColumns) {
-  for (int i=0; i < totalColumns; i++) {
-    message = " " + message;  
-  } 
-  message = message + " "; 
-  for (int position = 0; position < message.length(); position++) {
+// ⚡ Bolt Optimization: Eliminated String allocations in scrollMessage
+// Replaced dynamic String concatenation and substring() with a fixed-size stack buffer.
+// This saves dozens of heap allocations per call, preventing memory fragmentation.
+void scrollMessage(int row, const String& message, int delayTime, int totalColumns) {
+  int msgLen = message.length();
+  int totalLen = totalColumns + msgLen + 1;
+  char buffer[41];
+
+  for (int position = 0; position < totalLen; position++) {
+    int bufIdx = 0;
+    int charsToTake = totalColumns;
+    if (position + totalColumns > totalLen) {
+        charsToTake = totalLen - position;
+    }
+    for (int i = 0; i < charsToTake; i++) {
+      if (bufIdx >= 40) break;
+      int charPos = position + i;
+      if (charPos < totalColumns) {
+        buffer[bufIdx++] = ' ';
+      } else if (charPos < totalColumns + msgLen) {
+        buffer[bufIdx++] = message[charPos - totalColumns];
+      } else {
+        buffer[bufIdx++] = ' ';
+      }
+    }
+    buffer[bufIdx] = '\0';
+
     lcd.setCursor(0, row);
-    lcd.print(message.substring(position, position + totalColumns));
+    lcd.print(buffer);
     delay(delayTime);
   }
 }
