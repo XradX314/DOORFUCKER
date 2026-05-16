@@ -260,8 +260,12 @@ switch(state){
         }else{
       lcd.setCursor(0, 0);
       lcd.print("BORRANDO: ");
+      // ⚡ Bolt Optimization: Replace EEPROM.write with EEPROM.update to avoid redundant slow flash writes
+      // Also separate EEPROM wipe loop from RAM array clear to fix buffer overflow vulnerability
       for (int i = 0 ; i < EEPROM.length() ; i++) {
-        EEPROM.write(i, 0);
+        EEPROM.update(i, 0);
+      }
+      for (int i = 0 ; i < sizeof(key)/sizeof(key[0]) ; i++) {
         key[i].bitdata=0;
         key[i].bl=0;
         key[i].pl=0;
