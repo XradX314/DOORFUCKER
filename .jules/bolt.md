@@ -1,0 +1,3 @@
+## 2024-05-18 - [EEPROM wipes performance and safety]
+**Learning:** In Arduino programming, using `EEPROM.write()` inside a loop bounded by `EEPROM.length()` to wipe flash memory takes ~3.3ms per write, causing significant delays. Additionally, using this same bounds index to also clear fixed-size arrays causes catastrophic buffer overflows if `EEPROM.length()` exceeds the array size.
+**Action:** Always replace `EEPROM.write()` with `EEPROM.update()` to avoid redundant writes, significantly reducing loop time and preserving flash longevity. Always split array-clearing logic into a separate loop with its bounds tied strictly to the array size (e.g., `sizeof(arr)/sizeof(arr[0])`).
