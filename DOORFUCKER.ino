@@ -260,7 +260,8 @@ switch(state){
         }else{
       lcd.setCursor(0, 0);
       lcd.print("BORRANDO: ");
-      for (int i = 0 ; i < EEPROM.length() ; i++) {
+      // ⚡ Bolt Optimization: Loop over actual keys (10) instead of EEPROM.length() to avoid unnecessary writes and buffer overflow
+      for (int i = 0 ; i < 10 ; i++) {
         EEPROM.write(i, 0);
         key[i].bitdata=0;
         key[i].bl=0;
