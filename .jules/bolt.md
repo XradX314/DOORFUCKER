@@ -1,0 +1,3 @@
+## 2024-05-24 - EEPROM Wipe Bounds Optimization
+**Learning:** In Arduino projects, loops meant to wipe configuration structs from EEPROM shouldn't blindly iterate over `EEPROM.length()` if the corresponding in-memory array (`key[10]`) is smaller. Doing so not only wastes significant time on slow flash writes but also causes silent, catastrophic buffer overflows when `key[i]` exceeds the array's bounds.
+**Action:** When auditing EEPROM clear/wipe loops, always verify that the loop boundary matches the size of the data structure being cleared, not just the physical size of the flash memory, to prevent both performance bottlenecks and memory corruption.
